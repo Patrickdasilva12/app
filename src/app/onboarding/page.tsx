@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { ShoppingBasket } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { finishAuth } from "@/lib/supabase/finish-auth";
 import { OnboardingForm } from "./form";
 
 export const metadata = { title: "Cadastre seu mercado" };
@@ -9,9 +10,8 @@ export default async function OnboardingPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  // aceita convites pendentes antes de pedir para criar uma empresa
-  const { data: accepted } = await supabase.rpc("accept_invitations");
-  if ((accepted ?? 0) > 0) redirect("/dashboard");
+  // aceita convites e cria o mercado informado no cadastro, se houver
+  await finishAuth(supabase);
   const { count } = await supabase.from("memberships").select("*", { count: "exact", head: true }).eq("user_id", user.id).eq("active", true);
   if ((count ?? 0) > 0) redirect("/dashboard");
 

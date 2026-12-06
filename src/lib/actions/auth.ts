@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { finishAuth } from "@/lib/supabase/finish-auth";
 import { dbError, zodError, type ActionResult } from "./result";
 
 const credentials = z.object({
@@ -16,25 +17,46 @@ export async function signIn(input: { email: string; password: string }): Promis
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { ok: false, error: "E-mail ou senha incorretos, ou e-mail ainda não confirmado." };
-  await supabase.rpc("accept_invitations");
+  await finishAuth(supabase);
   redirect("/dashboard");
 }
 
-export async function signUp(input: { name: string; email: string; password: string }): Promise<ActionResult> {
-  const parsed = credentials.extend({ name: z.string().trim().min(2, "informe seu nome").max(120) }).safeParse(input);
+const cnpjField = z
+  .string()
+  .transform((v) => v.replace(/\D/g, ""))
+  .refine((v) => v === "" || v.length === 14, "CNPJ deve ter 14 dígitos");
+
+const signUpSchema = credentials
+  .extend({
+    name: z.string().trim().min(2, "informe seu nome").max(120),
+    invited: z.boolean(),
+    companyName: z.string().trim().max(160),
+    cnpj: cnpjField,
+  })
+  .refine((v) => v.invited || v.companyName.length >= 2, { message: "informe o nome do mercado", path: ["companyName"] });
+
+export async function signUp(input: z.input<typeof signUpSchema>): Promise<ActionResult> {
+  const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return zodError(parsed.error);
+  const { email, password, name, invited, companyName, cnpj } = parsed.data;
   const supabase = await createClient();
   const origin = (await headers()).get("origin") ?? "";
   const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: { data: { full_name: parsed.data.name }, emailRedirectTo: `${origin}/auth/callback` },
+    email,
+    password,
+    options: {
+      data: invited ? { full_name: name } : { full_name: name, company_name: companyName, company_cnpj: cnpj || null },
+      emailRedirectTo: `${origin}/auth/callback`,
+    },
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    if (/registered|already/i.test(error.message)) return { ok: false, error: "Este e-mail já tem cadastro. Use Entrar." };
+    return { ok: false, error: error.message };
+  }
   if (!data.session) {
     return { ok: true, message: "Conta criada! Confirme seu e-mail pelo link enviado para entrar." };
   }
-  await supabase.rpc("accept_invitations");
+  await finishAuth(supabase);
   redirect("/dashboard");
 }
 

@@ -19,7 +19,7 @@ A arquitetura, o modelo de dados e as decisões de segurança estão em [`docs/A
 
 1. Crie um projeto em <https://supabase.com/dashboard>.
 2. **Extensões** (Database › Extensions): habilite `pg_cron` **antes** de aplicar as migrations. Ele agenda a atualização diária dos alertas de validade. Sem ele o sistema funciona, mas os alertas só são recalculados quando alguém abre o painel ou faz uma operação. `pgcrypto` já vem habilitada.
-3. **Aplique as migrations** de `supabase/migrations/`, em ordem (`0001` → `0006`). Escolha um caminho:
+3. **Aplique as migrations** de `supabase/migrations/`, em ordem (`0001` → `0007`). Escolha um caminho:
    - Supabase CLI:
      ```bash
      npx supabase link --project-ref SEU_PROJECT_REF

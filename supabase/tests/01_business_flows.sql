@@ -334,4 +334,22 @@ do $$ begin
   assert (select count(*) from public.memberships where has_auth_pin) >= 1, 'has_auth_pin deveria aparecer';
 end $$;
 reset role;
+-- ---------------------------------------------------------------- cadastro em uma etapa
+insert into auth.users(id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000e1', 'novo@cliente.com', '{"full_name":"Cliente Novo","company_name":"Mercado do Cliente","company_cnpj":"12.345.678/0001-90"}');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+do $$ declare c uuid; c2 uuid; begin
+  c := public.complete_signup();
+  assert c is not null, 'FALHA: empresa não criada no cadastro';
+  assert (select name from public.companies where id = c) = 'Mercado do Cliente';
+  assert (select cnpj from public.companies where id = c) = '12345678000190';
+  assert (select role from public.memberships where company_id = c and user_id = auth.uid()) = 'owner';
+  assert exists (select 1 from public.cash_registers where company_id = c), 'FALHA: caixa padrão';
+  c2 := public.complete_signup();
+  assert c2 is null, 'FALHA: cadastro criou empresa duas vezes';
+  assert (select count(*) from public.memberships where user_id = auth.uid()) = 1;
+  raise notice 'ok: cadastro em uma etapa cria o mercado uma única vez';
+end $$;
+reset role;
 \echo '>>> TODOS OS TESTES PASSARAM'

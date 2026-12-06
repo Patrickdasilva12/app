@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { finishAuth } from "@/lib/supabase/finish-auth";
 
 /** Retorno do link de confirmação de e-mail (fluxo PKCE do Supabase). */
 export async function GET(request: NextRequest) {
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      await supabase.rpc("accept_invitations");
+      await finishAuth(supabase);
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   }
