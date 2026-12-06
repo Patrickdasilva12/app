@@ -1,6 +1,8 @@
-import { ShoppingBasket } from "lucide-react";
+import { AlertTriangle, ShoppingBasket } from "lucide-react";
+import { supabaseConfigError } from "@/lib/supabase/config";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
+  const configError = supabaseConfigError();
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col justify-center px-6 py-12 sm:px-12">
@@ -9,6 +11,12 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             <div className="rounded-lg bg-brand-600 p-1.5 text-white"><ShoppingBasket className="size-5" /></div>
             <span className="font-semibold tracking-tight">Mercado Inteligente</span>
           </div>
+          {configError && (
+            <div role="alert" className="mb-6 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <p>{configError}</p>
+            </div>
+          )}
           {children}
         </div>
       </div>
