@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-brand-50: #f3f2ff;
+  --color-brand-100: #e9e7ff;
+  --color-brand-200: #d4d0ff;
+  --color-brand-300: #b3aaff;
+  --color-brand-400: #8f7dff;
+  --color-brand-500: #6d4fff;
+  --color-brand-600: #5b36f2;
+  --color-brand-700: #4c28d6;
+  --color-brand-800: #3f22ad;
+  --color-brand-900: #351f89;
+
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-slide-up: slide-up 200ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(6px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}
+
+html { -webkit-font-smoothing: antialiased; }
+body { @apply bg-gray-50 text-gray-900; font-feature-settings: "cv11", "ss01"; }
+
+/* números alinhados em tabelas e KPIs */
+.tabular { font-variant-numeric: tabular-nums; }
+
+dialog::backdrop { background: rgb(15 23 42 / 0.4); backdrop-filter: blur(2px); }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}
+
+/* impressão do comprovante do PDV (bobina 80mm) */
+@media print {
+  body:has(.receipt-print) * { visibility: hidden; }
+  body:has(.receipt-print) .receipt-print,
+  body:has(.receipt-print) .receipt-print * { visibility: visible; }
+  body:has(.receipt-print) .receipt-print { position: fixed; left: 0; top: 0; width: 80mm; padding: 4mm; }
+}

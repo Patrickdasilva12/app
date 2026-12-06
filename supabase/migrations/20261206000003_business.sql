@@ -218,6 +218,14 @@ begin
      and (select count(*) from public.memberships where company_id = p_company and role = 'owner' and active) <= 1 then
     raise exception 'A empresa precisa de ao menos um proprietário ativo.';
   end if;
+  if p_active and not v_target.active then
+    if exists (select 1 from public.companies c join public.plans p on p.code = c.plan_code
+               where c.id = p_company and p.max_users is not null
+                 and p.max_users <= (select count(*) from public.memberships where company_id = p_company and active)
+                                 + (select count(*) from public.invitations where company_id = p_company and accepted_at is null)) then
+      raise exception 'Limite de usuários do plano atingido.';
+    end if;
+  end if;
   update public.memberships set role = p_role, active = p_active where company_id = p_company and user_id = p_user;
   perform public.write_audit(p_company, 'update', 'memberships', p_user::text,
     jsonb_build_object('role', jsonb_build_object('de', v_target.role, 'para', p_role),

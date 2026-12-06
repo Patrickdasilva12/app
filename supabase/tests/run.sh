@@ -6,5 +6,8 @@ cd "$(dirname "$0")/.."
 DB=${TEST_DB:-mercado_test}
 psql -q -c "drop database if exists $DB" -c "create database $DB"
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/00_supabase_stub.sql
-for f in migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" 2>&1 | grep -v wal_level | grep -v 'HINT:  Set wal_level' || true; done
+for f in migrations/*.sql; do
+  out=$(psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" 2>&1) || { echo "$out"; echo "ERRO ao aplicar $f"; exit 1; }
+  echo "$out" | grep -v -e wal_level -e 'HINT:  Set wal_level' || true
+done
 psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/01_business_flows.sql

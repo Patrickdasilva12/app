@@ -114,18 +114,18 @@ declare
   v_data jsonb;
 begin
   if tg_op = 'DELETE' then
-    v_company := old.company_id; v_id := old.id::text; v_data := jsonb_build_object('old', to_jsonb(old));
+    v_company := old.company_id; v_id := coalesce(to_jsonb(old)->>'id', old.company_id::text); v_data := jsonb_build_object('old', to_jsonb(old));
   elsif tg_op = 'UPDATE' then
-    v_company := new.company_id; v_id := new.id::text;
+    v_company := new.company_id; v_id := coalesce(to_jsonb(new)->>'id', new.company_id::text);
     select jsonb_object_agg(n.key, jsonb_build_object('de', o.value, 'para', n.value))
       into v_data
       from jsonb_each(to_jsonb(new)) n join jsonb_each(to_jsonb(old)) o using (key)
      -- saldo/custo são rastreados em stock_movements; não poluem a auditoria
      where n.value is distinct from o.value
-       and n.key not in ('updated_at', 'stock_qty', 'cost_price', 'margin_pct', 'quantity_current', 'discarded_at');
+       and n.key not in ('updated_at', 'stock_qty', 'cost_price', 'margin_pct', 'quantity_current', 'discarded_at', 'alerts_refreshed_at');
     if v_data is null then return new; end if;
   else
-    v_company := new.company_id; v_id := new.id::text; v_data := jsonb_build_object('new', to_jsonb(new));
+    v_company := new.company_id; v_id := coalesce(to_jsonb(new)->>'id', new.company_id::text); v_data := jsonb_build_object('new', to_jsonb(new));
   end if;
   insert into public.audit_logs(company_id, user_id, action, entity, entity_id, data)
   values (v_company, auth.uid(), lower(tg_op), tg_table_name, v_id, v_data);
@@ -136,6 +136,8 @@ create trigger audit_products  after insert or update or delete on public.produc
 create trigger audit_suppliers after insert or update or delete on public.suppliers for each row execute function public.tg_audit_row();
 create trigger audit_expenses  after insert or update or delete on public.expenses  for each row execute function public.tg_audit_row();
 create trigger audit_batches   after update on public.product_batches for each row execute function public.tg_audit_row();
+create trigger audit_settings  after update on public.company_settings for each row execute function public.tg_audit_row();
+create trigger audit_registers after insert or update or delete on public.cash_registers for each row execute function public.tg_audit_row();
 
 -- ---------------------------------------------------------------------------
 -- Novo usuário -> perfil
@@ -272,6 +274,9 @@ create policy audit_read on public.audit_logs for select to authenticated
 revoke all on all tables in schema public from anon;
 revoke insert, update, delete on all tables in schema public from authenticated;
 grant select on all tables in schema public to authenticated;
+-- o hash do PIN de autorização nunca sai do banco (nem para gestores)
+revoke select on public.memberships from authenticated;
+grant select (company_id, user_id, role, active, has_auth_pin, created_at) on public.memberships to authenticated;
 
 grant insert, update, delete on public.categories, public.brands, public.expenses, public.cash_registers to authenticated;
 grant insert (company_id, name, cnpj, phone, email, address, payment_terms_days, notes, active) on public.suppliers to authenticated;

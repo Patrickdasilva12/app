@@ -115,7 +115,8 @@ create table public.memberships (
   user_id      uuid not null references auth.users(id) on delete cascade,
   role         public.app_role not null,
   active       boolean not null default true,
-  auth_pin_hash text,          -- PIN (bcrypt) p/ autorizar descontos e cancelamentos
+  auth_pin_hash text,          -- PIN (bcrypt) p/ autorizar descontos e cancelamentos (coluna não legível pela API)
+  has_auth_pin boolean generated always as (auth_pin_hash is not null) stored,
   created_at   timestamptz not null default now(),
   primary key (company_id, user_id)
 );

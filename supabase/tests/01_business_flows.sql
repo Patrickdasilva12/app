@@ -318,5 +318,20 @@ select (public.report_financial((select v from t where k='A'), current_date - 30
 select name, quantity, revenue, profit, margin_pct from public.report_products((select v from t where k='A'), current_date - 30, current_date);
 select jsonb_pretty(public.unusual_activity((select v from t where k='A'), 30)->'cancellations_by_user');
 select action, entity from public.audit_logs order by id;
+-- alteração de configurações é auditada
+update public.company_settings set expiry_warning_days = 45 where company_id = (select v from t where k='A');
+do $$ begin
+  assert exists (select 1 from public.audit_logs where entity = 'company_settings' and data ? 'expiry_warning_days'), 'FALHA: configurações sem auditoria';
+  raise notice 'ok: configurações auditadas';
+end $$;
+-- o hash do PIN não pode ser lido nem pelo dono
+do $$ begin
+  begin
+    perform auth_pin_hash from public.memberships limit 1;
+    raise exception 'FALHA: hash do PIN legível';
+  exception when insufficient_privilege then raise notice 'ok: hash do PIN inacessível';
+  end;
+  assert (select count(*) from public.memberships where has_auth_pin) >= 1, 'has_auth_pin deveria aparecer';
+end $$;
 reset role;
 \echo '>>> TODOS OS TESTES PASSARAM'
