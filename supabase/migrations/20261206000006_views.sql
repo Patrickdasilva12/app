@@ -37,5 +37,6 @@ select s.id, s.company_id, s.number, s.created_at, s.status, s.subtotal, s.disco
   from public.sales s
   left join public.profiles pr on pr.user_id = s.user_id;
 
+revoke all on public.products_overview, public.movements_overview, public.sales_overview from authenticated;
 grant select on public.products_overview, public.movements_overview, public.sales_overview to authenticated;
 revoke all on public.products_overview, public.movements_overview, public.sales_overview from anon;

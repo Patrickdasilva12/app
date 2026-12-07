@@ -272,7 +272,8 @@ create policy audit_read on public.audit_logs for select to authenticated
 -- Privilégios de coluna: saldo e custo médio nunca são editáveis diretamente
 -- ---------------------------------------------------------------------------
 revoke all on all tables in schema public from anon;
-revoke insert, update, delete on all tables in schema public from authenticated;
+-- o Supabase concede ALL por padrão (inclui TRUNCATE, que ignora RLS): revoga tudo e concede o mínimo
+revoke all on all tables in schema public from authenticated;
 grant select on all tables in schema public to authenticated;
 -- o hash do PIN de autorização nunca sai do banco (nem para gestores)
 revoke select on public.memberships from authenticated;
