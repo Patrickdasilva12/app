@@ -6,6 +6,8 @@
 \set ON_ERROR_STOP 1
 
 -- usuários de teste
+-- as datas do teste seguem o fuso das empresas (America/Sao_Paulo), como o sistema
+set timezone = 'America/Sao_Paulo';
 insert into auth.users(id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'dono@mercadoa.com', '{"full_name":"Dono A"}'),
   ('00000000-0000-0000-0000-00000000000c', 'caixa@mercadoa.com', '{"full_name":"Caixa A"}'),
